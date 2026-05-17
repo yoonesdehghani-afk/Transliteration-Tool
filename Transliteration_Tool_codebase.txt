@@ -1,0 +1,724 @@
+--- /.gitignore ---
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+--- /App.tsx ---
+import React, { useState, useEffect } from 'react';
+import { transliterate } from './services/transliterationService';
+import { TransliterationResult, OutputType } from './types';
+import OutputCard from './components/OutputCard';
+
+const App: React.FC = () => {
+  const [input, setInput] = useState<string>('');
+  const [result, setResult] = useState<TransliterationResult>({
+    loc: '',
+    din: '',
+    dmg: '',
+    arabic: ''
+  });
+
+  useEffect(() => {
+    const res = transliterate(input);
+    setResult(res);
+  }, [input]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-12 font-sans selection:bg-teal-100 selection:text-teal-900">
+      
+      {/* Header */}
+      <header className="bg-gradient-to-r from-teal-700 to-teal-900 text-white shadow-lg">
+        <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2">
+                Arabic Transliteration Tool
+              </h1>
+              <p className="text-teal-100 text-lg max-w-2xl font-light">
+                Convert transliterated text into DIN, DMG, LoC standards, and reconstructed Arabic script instantly.
+              </p>
+            </div>
+            <div className="text-teal-200 text-sm font-medium opacity-80">
+              v1.0.0
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6">
+        
+        {/* Input Section */}
+        <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-1 mb-8">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Paste your transliterated text here (e.g., Kitāb al-Tārīḫ)..."
+            className="w-full h-40 p-6 rounded-lg border-0 resize-y focus:ring-0 text-lg text-slate-700 placeholder:text-slate-300 outline-none"
+            spellCheck={false}
+          />
+          <div className="bg-slate-50 px-4 py-2 rounded-b-lg border-t border-slate-100 flex justify-between items-center text-xs text-slate-400">
+             <span>{input.length} chars</span>
+             <span>Auto-converting...</span>
+          </div>
+        </div>
+
+        {/* Output Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <OutputCard type={OutputType.DIN} content={result.din} />
+          <OutputCard type={OutputType.DMG} content={result.dmg} />
+          <OutputCard type={OutputType.LOC} content={result.loc} />
+          <OutputCard type={OutputType.ARABIC} content={result.arabic} />
+        </div>
+
+        {/* Info/Legend */}
+        <div className="mt-12 border-t border-slate-200 pt-8">
+          <h4 className="text-slate-500 font-semibold mb-4 uppercase text-xs tracking-wider">About the Standards</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm text-slate-600">
+            <div className="bg-white p-4 rounded-lg border border-slate-100">
+              <strong className="block text-teal-700 mb-1">DIN</strong>
+              Regeln für die alphabetische Katalogisierung (German library standard).
+            </div>
+            <div className="bg-white p-4 rounded-lg border border-slate-100">
+              <strong className="block text-teal-700 mb-1">DMG</strong>
+              Deutsche Morgenländische Gesellschaft (German Oriental Society).
+            </div>
+            <div className="bg-white p-4 rounded-lg border border-slate-100">
+              <strong className="block text-teal-700 mb-1">LoC</strong>
+              Library of Congress (US standard).
+            </div>
+            <div className="bg-white p-4 rounded-lg border border-slate-100">
+              <strong className="block text-teal-700 mb-1">Arabic</strong>
+              Reconstructed Arabic script from the input transliteration.
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default App;
+
+--- /components/OutputCard.tsx ---
+import React, { useState } from 'react';
+import { OutputType } from '../types';
+
+interface OutputCardProps {
+  type: OutputType;
+  content: string;
+}
+
+const OutputCard: React.FC<OutputCardProps> = ({ type, content }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    if (!content) return;
+    navigator.clipboard.writeText(content).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  const isArabic = type === OutputType.ARABIC;
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full transition-all duration-200 hover:shadow-md">
+      <div className="bg-slate-50 px-4 py-3 border-b border-slate-100 flex justify-between items-center">
+        <h3 className="font-semibold text-slate-700 text-sm tracking-wide uppercase">{type}</h3>
+        <button
+          onClick={handleCopy}
+          className={`text-xs px-2 py-1 rounded-md transition-colors ${
+            copied 
+              ? 'bg-green-100 text-green-700 font-medium' 
+              : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+          }`}
+          disabled={!content}
+        >
+          {copied ? 'Copied!' : 'Copy'}
+        </button>
+      </div>
+      <div className="p-4 flex-grow bg-white relative">
+        {content ? (
+            <p 
+              className={`text-lg text-slate-800 break-words whitespace-pre-wrap leading-relaxed ${isArabic ? 'font-arabic text-2xl text-right' : 'font-sans'}`}
+              dir={isArabic ? 'rtl' : 'ltr'}
+            >
+              {content}
+            </p>
+        ) : (
+            <p className="text-slate-300 italic text-sm">Waiting for input...</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default OutputCard;
+
+--- /index.html ---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arabic Transliteration Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              serif: ['Georgia', 'serif'],
+              arabic: ['Amiri', 'serif'],
+            },
+            colors: {
+              primary: '#0f766e', // teal-700
+              secondary: '#115e59', // teal-800
+              accent: '#f59e0b', // amber-500
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body {
+        background-color: #f8fafc;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
+
+--- /index.tsx ---
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error("Could not find root element to mount to");
+}
+
+const root = ReactDOM.createRoot(rootElement);
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+--- /metadata.json ---
+{
+  "name": "Arabic Transliteration Tool",
+  "description": "A comprehensive tool to convert text into DIN, DMG, LoC, and Arabic script formats.",
+  "requestFramePermissions": []
+}
+
+--- /package.json ---
+{
+  "name": "arabic-transliteration-tool",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react-dom": "^19.2.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}
+
+--- /services/transliterationService.ts ---
+import { TransliterationResult } from '../types';
+
+/**
+ * Replaces all occurrences of a string.
+ * Mimics Python's str.replace().
+ */
+const replaceAll = (str: string, find: string, replace: string): string => {
+  return str.split(find).join(replace);
+};
+
+export const transliterate = (input: string): TransliterationResult => {
+  if (!input) {
+    return { loc: '', din: '', dmg: '', arabic: '' };
+  }
+
+  const s0 = input;
+
+  // --- PRE-PROCESSING (s1 calculation) ---
+  
+  // For the long vowels before the preposition "al-"
+  let s1 = replaceAll(s0, "ā '", "ā a");
+  s1 = replaceAll(s1, "ū '", "ū a");
+  s1 = replaceAll(s1, "ī '", "ī a");
+
+  // The preposition li-!
+  s1 = s1.replace(/li-l-|li-d-|li-t-|li-ṯ-|li-ḏ-|li-r-|li-z-|li-s-|li-š-|li-ṣ-|li-ḍ-|li-ṭ-|li-ẓ-|li-n-/g, "lil-");
+
+  // The preposition bi-!
+  s1 = s1.replace(/bi-'l-|bi-'d-|bi-'t-|bi-'ṯ-|bi-'ḏ-|bi-'r-|bi-'z-|bi-'s-|bi-'š-|bi-'ṣ-|bi-'ḍ-|bi-'ṭ-|bi-'ẓ-|bi-'n-/g, "bi-al-");
+
+  const dict_al: Record<string, string> = {
+    "-ad-d" : " al-d", "-at-t" : " al-t", "-aḏ-ḏ" : " al-ḏ", "-az-z" : " al-z",
+    "-aṯ-ṯ" : " al-ṯ", "-ar-r" : " al-r", "-as-s" : " al-s", "-aš-š" : " al-š",
+    "-aṣ-ṣ" : " al-ṣ", "-aḍ-ḍ" : " al-ḍ", "-aṭ-ṭ" : " al-ṭ", "-aẓ-ẓ" : " al-ẓ",
+    "-al-l" : " al-l", "-an-n" : " al-n", "-'d-d" : " al-d", "-'t-t" : " al-t",
+    "-'ṯ-ṯ" : " al-ṯ", "-'ḏ-ḏ" : " al-ḏ", "-'r-r" : " al-r", "-'z-z" : " al-z",
+    "-'s-s" : " al-s", "-'š-š" : " al-š", "-'ṣ-ṣ" : " al-ṣ", "-'ḍ-ḍ" : " al-ḍ",
+    "-'ṭ-ṭ" : " al-ṭ", "-'ẓ-ẓ" : " al-ẓ", "-'l-l" : " al-l", "-'n-n" : " al-n",
+    "-ad-D" : " al-D", "-at-T" : " al-T", "-aḏ-Ḏ" : " al-Ḏ", "-az-Z" : " al-Z",
+    "-aṯ-Ṯ" : " al-Ṯ", "-ar-R" : " al-R", "-as-S" : " al-S", "-aš-Š" : " al-Š",
+    "-aṣ-Ṣ" : " al-Ṣ", "-aḍ-Ḍ" : " al-Ḍ", "-aṭ-Ṭ" : " al-Ṭ", "-aẓ-Ẓ" : " al-Ẓ",
+    "-al-L" : " al-L", "-an-N" : " al-N", "-'d-D" : " al-D", "-'t-T" : " al-T",
+    "-'ṯ-Ṯ" : " al-Ṯ", "-'ḏ-Ḏ" : " al-Ḏ", "-'r-R" : " al-R", "-'z-Z" : " al-Z",
+    "-'s-S" : " al-S", "-'š-Š" : " al-Š", "-'ṣ-Ş" : " al-Ş", "-'ḍ-Ḍ" : " al-Ḍ",
+    "-'ṭ-Ṭ" : " al-Ṭ", "-'ẓ-Ẓ" : " al-Ẓ", "-'l-L" : " al-L", "-'n-N" : " al-N",
+    "a 'l" : "a al-", "a 'd" : "a al", "a 't" : "a al", "a 'ṯ" : "a al",
+    "a 'ḏ" : "a al", "a 'r" : "a al", "a 'z" : "a al", "a 's" : "a al",
+    "a 'š" : "a al", "a 'ṣ" : "a al", "a 'ḍ" : "a al", "a 'ṭ" : "a al",
+    "a 'ẓ" : "a al", "a 'n" : "a al", "i 'l" : "i al", "i 'd" : "i al",
+    "i 't" : "i al", "i 'ṯ" : "i al", "i 'ḏ" : "i al", "i 'r" : "i al",
+    "i 'z" : "i al", "i 's" : "i al", "i 'š" : "i al", "i 'ṣ" : "i al",
+    "i 'ḍ" : "i al", "i 'ṭ" : "i al", "i 'ẓ" : "i al", "i 'n" : "i al",
+    "u 'l" : "u al", "u 'd" : "u al", "u 't" : "u al", "u 'ṯ" : "u al",
+    "u 'ḏ" : "u al", "u 'r" : "u al", "u 'z" : "u al", "u 's" : "u al",
+    "u 'š" : "u al", "u 'ṣ" : "u al", "u 'ḍ" : "u al", "u 'ṭ" : "u al",
+    "u 'ẓ" : "u al", "u 'n" : "u al"
+  };
+
+  for (const [key, value] of Object.entries(dict_al)) {
+    s1 = replaceAll(s1, key, value);
+  }
+
+  // For the article al-:
+  s1 = s1.replace(/ ad-| at-| aṯ-| aḏ-| ar-| az-| as-| aš-| aṣ-| aḍ-| aṭ-| aẓ-| al-| an-| 't-| 'ṯ-| 'ḏ-| 'r-| 'z-| 's-| 'š-| 'ṣ-| 'ḍ-| 'ṭ-| 'ẓ-| 'l-| 'n-/g, " al-");
+
+  // getting rid of the article al- in sun-letters
+  s1 = s1.replace(/-ad-|-at-|-aṯ-|-aḏ-|-ar-|-az-|-as-|-aš-|-aṣ-|-aḍ-|-aṭ-|-aẓ-|-al-|-an-|-'d-|-'t-|-'ṯ-|-'ḏ-|-'r-|-'z-|-'s-|-'š-|-'ṣ-|-'ḍ-|-'ṭ-|-'ẓ-|-'l-|-'n-/g, " al-");
+  
+  s1 = s1.replace(/ad-|at-|aṯ-|aḏ-|ar-|az-|as-|aš-|aṣ-|aḍ-|aṭ-|aẓ-|al-|an-/g, "al-");
+
+  // getting rind of the cobmination of letters
+  s1 = replaceAll(s1, "d_h", "d'h");
+  s1 = replaceAll(s1, "s_h", "s'h");
+  s1 = replaceAll(s1, "z_h", "z'h");
+  s1 = replaceAll(s1, "t_h", "t'h");
+  s1 = replaceAll(s1, "k_h", "k'h");
+
+  // Final replacements (general)
+  s1 = replaceAll(s1, "-al-", " al-");
+  s1 = replaceAll(s1, " wa ", " wa-");
+  s1 = replaceAll(s1, "Wa ", "Wa-");
+  s1 = replaceAll(s1, "Li-l-", "Lil-");
+  s1 = replaceAll(s1, "Bi-'l-", "Bi-al-");
+  s1 = replaceAll(s1, "bi al-", "bi-al-");
+  s1 = replaceAll(s1, "Bin ʿAbd", "Bin-ʿAbd");
+  s1 = replaceAll(s1, " Ibn al-", " ibn al-");
+  s1 = replaceAll(s1, " Bin al-", " bin al-");
+  s1 = replaceAll(s1, " Bint al-", " bint al-");
+  s1 = replaceAll(s1, " Uḫt al-", " uḫt al-");
+  s1 = replaceAll(s1, " Ṣibṭ al-", " ṣibṭ al-");
+  s1 = replaceAll(s1, " Ṣibṭ al-", " ṣibṭ al-"); // Repeated in source, keeping for fidelity
+  s1 = replaceAll(s1, "Ḥafīd-", "Ḥafīd ");
+  s1 = replaceAll(s1, "ḥafīd", "ḥafīd ");
+  s1 = replaceAll(s1, "aa ", " ");
+
+  // Dict for LoC & Special chars
+  const dict_special: Record<string, string> = {
+    "ṯ": "th", "Ṯ": "Th", "ǧ": "j", "Ǧ": "J", "ḫ": "kh", "Ḫ": "Kh",
+    "ḏ": "dh", "Ḏ": "Dh", "š": "sh", "Š": "Sh", "ġ": "gh", "Ġ": "Gh",
+    " Ibn-": " ibn ", "Ibn-" : "Ibn ", " Ibnn-" : " Ibn ", "Ibnn-" : "Ibn ", "Ibnn" : "Ibn",
+    " Bin-": " bin ", "Bin-" : "Bin ", " Binn-" : " Bin ", "Binn-" : "Bin ", "Binn" : "Bin",
+    " Bint-": " bint ", "Bint-" : "Bint ", " Bintt-" : " Bint ",
+    " Uḫt-" : " ukht ", "Uḫt-" : "Uḫt ", " Uḫtt-" : " Uḫt ",
+    " Sibṭ-" : " sibṭ ", "Sibṭ-" : "Sibṭ ", " Sibṭṭ-" : " Sibṭ ",
+    "tallāh" : "tt Allāh", "allāh" : " Allāh",
+    "ai" : "ay", "au" : "aw", "Ai" : "Ay", "Au" : "Aw",
+    "i-Allāh": "illāh",
+    "Abū-" : "Abū ", "Abī-" : "Abī ", "Abā-" : "Abā ",
+    "Aḫū-" : "Akhū ", "Aḫā-" : "Akhā", "Aḫī-" : "Akhī",
+    "Ḏī-" : "Dhī ", "Ḏū-" : "Dhū ", "Ḏā-" : "Dhā ",
+    "Umm-" : "Umm ",
+    "_" : "'"
+  };
+
+  for (const [key, value] of Object.entries(dict_special)) {
+    s1 = replaceAll(s1, key, value);
+  }
+
+  // --- LoC GENERATION ---
+  let LoC = replaceAll(s1, "tt ", "t ");
+  LoC = replaceAll(LoC, "", ""); // No-op in source
+  LoC = replaceAll(LoC, "āht ", "āh ");
+  LoC = replaceAll(LoC, "ht, ", "h, ");
+  LoC = replaceAll(LoC, "ht ", "h ");
+  LoC = replaceAll(LoC, "ūā", "ū");
+  LoC = replaceAll(LoC, "āā", "á");
+  LoC = replaceAll(LoC, "anā ", "an ");
+  LoC = replaceAll(LoC, "ʾā", "ā");
+  LoC = replaceAll(LoC, "ʾĀ", "Ā");
+
+  // --- DIN GENERATION (from s0/input) ---
+  let s2 = replaceAll(s0, " Ibnn", " Ibn");
+  s2 = replaceAll(s2, "Ibnn", "Ibn");
+  s2 = replaceAll(s2, " Bintt-", " Bint-");
+  s2 = replaceAll(s2, " Uḫtt-", " Ukht-");
+  s2 = replaceAll(s2, "aa ", "a ");
+  s2 = replaceAll(s2, " Sibṭṭ-", " Sibṭ-");
+  s2 = replaceAll(s2, " Binn-", " Bin-");
+  s2 = replaceAll(s2, "aā", "a");
+  s2 = replaceAll(s2, "āā", "ā");
+  s2 = replaceAll(s2, "_", "");
+  s2 = replaceAll(s2, "ūā", "ū" );
+  s2 = replaceAll(s2, "ā '", "a '");
+  s2 = replaceAll(s2, "ī '", "i '");
+  s2 = replaceAll(s2, "ū '", "u '");
+  s2 = replaceAll(s2, "tt ", "t ");
+  s2 = replaceAll(s2, "ah ", "a ");
+  s2 = replaceAll(s2, "āht ", "āh ");
+  s2 = replaceAll(s2, "ht, ", ", ");
+  s2 = replaceAll(s2, "ht ", " ");
+  s2 = replaceAll(s2, "ū-'", "u-'");
+  s2 = replaceAll(s2, "ā-'", "a-'");
+  s2 = replaceAll(s2, "ī-'", "i-'");
+  s2 = replaceAll(s2, "anā ", "an ");
+  s2 = replaceAll(s2, "aa", "a");
+  s2 = replaceAll(s2, "ii", "i");
+  s2 = replaceAll(s2, "uu", "u");
+
+  const DIN = s2;
+
+  // --- DMG GENERATION (from s2/DIN) ---
+  const dict_dmg: Record<string, string> = {
+    "i-Allāh" : "i-llāh",
+    "Abu-'": "Abū ", "Abi-'": "Abī ", "Aba-'": "Abā ",
+    "Abū-": "Abū ", "Abī-": "Abī ", "Abā-": "Abā ",
+    "Aḫu-'": "Aḫū ", "Aḫa-'": "Aḫa ", "Aḫi-'": "Aḫī ",
+    "Aḫū-": "Aḫū ", "Aḫī-": "Aḫī ", "Aḫā-": "Aḫā ",
+    "ḏu-'": "ḏū ", "ḏa-'": "ḏā ", "ḏi-'": "ḏī ",
+    "ḏū-": "ḏū ", "ḏā-": "ḏā ", "ḏī-": "ḏī ",
+    "fi '": "fī ", "ḫala '": "ḫalā ", "ḥāša '": "ḥāšā ",
+    "ʿada '": "ʿadā ", "ʿala '": "ʿalā ", "ḥatta '": "ḥattā ",
+    "ila '": "ilā ",
+    "ā i": "ā ", "ī i": "ī ", "ū i": "ū ",
+    "yi 'd-Dīn": "yī d-Dīn",
+    "Ibn-": "Ibn ", "-Ibn-": " Ibn ", " Ibn-": " Ibn ",
+    "Bint-": "Bint ", "-Bint-": " Bint ", " Bint-": " Bint ",
+    "Sibṭ-": "Sibṭ ", "-Sibṭ-": " Sibṭ ", " Sibṭ-": " Sibṭ-",
+    "Uḫt-": "Uḫt ", "-Uḫt-": " Uḫt ", " Uḫt-": " Uḫt ",
+    "Umm-": "Umm ", "-Umm-": " Umm ", " Umm-": " Umm-",
+    "Ḥafīd-": "Ḥafīd ", "-Ḥafīd-": " Ḥafīd ", " Ḥafīd-": " Ḥafīd ",
+    "tt " : "t ", "hh " : "h ",
+    "i-a" : "i-", "i-i" : "i-", "i-u" : "i-",
+    "a-a" : "a-", "a-i" : "a-", "a-u" : "a-",
+    "u-a" : "u-", "u-i" : "u-", "u-u" : "u-",
+    "ū '" : "ū ", "ā '" : "ā ", "ī '" : "ī ",
+    "ʾā" : "ā", "ʾĀ" : "Ā",
+    "-al-": " al-", "-ad-": " ad-", "-at-": " at-",
+    "-aṯ-": " aṯ-", "-aḏ-": " aḏ-", "-ar-": " ar-",
+    "-az-": " az-", "-as-": " as-", "-aš-": " aš-",
+    "-aṣ-": " aṣ-", "-aḍ-": " aḍ-", "-aṭ-": " aṭ-",
+    "-aẓ-": " aẓ-", "-an-": " an-",
+    "ht ": "t "
+  };
+
+  let s3 = s2;
+  for (const [key, value] of Object.entries(dict_dmg)) {
+    s3 = replaceAll(s3, key, value);
+  }
+
+  // Remove initial hamza for DMG
+  s3 = replaceAll(s3, "'t-", "t-");
+  s3 = replaceAll(s3, "'ṯ-", "ṯ-");
+  s3 = replaceAll(s3, "'ḏ-", "ḏ-");
+  s3 = replaceAll(s3, "'r-", "r-");
+  s3 = replaceAll(s3, "'z-", "z-");
+  s3 = replaceAll(s3, "'s-", "s-");
+  s3 = replaceAll(s3, "'l-", "l-");
+  s3 = replaceAll(s3, "'š-", "š-");
+  s3 = replaceAll(s3, "'ṣ-", "ṣ-");
+  s3 = replaceAll(s3, "'ḍ-", "ḍ-");
+  s3 = replaceAll(s3, "'ṭ-", "ṭ-");
+  s3 = replaceAll(s3, "'ẓ-", "ẓ-");
+  s3 = replaceAll(s3, "'n-", "n-");
+  s3 = replaceAll(s3, "'d-", "d-");
+
+  const DMG = s3;
+
+  // --- ARABIC GENERATION (from s1) ---
+  let s4 = s1;
+  
+  // Direct replacements
+  s4 = replaceAll(s4, "īy", "ī");
+  s4 = replaceAll(s4, "adrāka", "ادرىك");
+  s4 = replaceAll(s4, "miʾah ", "مائة ");
+  s4 = replaceAll(s4, "miʾatt ", "مائة ");
+  s4 = replaceAll(s4, "ʾā", "آ");
+  s4 = replaceAll(s4, "ʾĀ", "آ");
+  s4 = replaceAll(s4, "aʾā", "آ");
+  s4 = replaceAll(s4, "iʾ", "ئ");
+  s4 = replaceAll(s4, "ʾi", "ئ");
+  s4 = replaceAll(s4, "īʾ", "يء");
+  s4 = replaceAll(s4, "ʾī", "ئي");
+  s4 = replaceAll(s4, "ūʾ", "وء");
+  s4 = replaceAll(s4, "ūʾ", "وؤ"); // Repeated in source, keeping sequence
+  s4 = replaceAll(s4, "ulāʾika", "أولئك");
+  s4 = replaceAll(s4, "Ulāʾika", "أولئك");
+  s4 = replaceAll(s4, " ibn ", " بن ");
+  s4 = replaceAll(s4, "ʾī", "ئي");
+  s4 = replaceAll(s4, "ʾū", "ؤو");
+  s4 = replaceAll(s4, "uʾ", "ؤ");
+  s4 = replaceAll(s4, "ʾu", "ؤ");
+  s4 = replaceAll(s4, "aʾ", "أ");
+  s4 = replaceAll(s4, "āʾa", "اء");
+  s4 = replaceAll(s4, "ʾa", "أ");
+  s4 = replaceAll(s4, " ā", " â");
+  s4 = replaceAll(s4, "-Ā", "-â");
+  s4 = replaceAll(s4, "ilāh", "اله");
+  s4 = replaceAll(s4, "Raḥmān", "رحمن");
+  s4 = replaceAll(s4, " Raḥmān", " رحمن");
+  s4 = replaceAll(s4, " raḥmān", " رحمن");
+  s4 = replaceAll(s4, "raḥmān", "رحمن");
+  s4 = replaceAll(s4, "-ā", "-â");
+  s4 = replaceAll(s4, " Ā", " â");
+  s4 = replaceAll(s4, "ʿĀ", "ʿā");
+  s4 = replaceAll(s4, "Ā", "â");
+  s4 = replaceAll(s4, "Allāh", "الله");
+  s4 = replaceAll(s4, "Abū ", "أبو ");
+  s4 = replaceAll(s4, "Abī ", "أبي ");
+  s4 = replaceAll(s4, "Abā ", "أبا ");
+  s4 = replaceAll(s4, "Ṭāhā", "طه");
+  s4 = replaceAll(s4, "ṭāhā", "طه");
+  s4 = replaceAll(s4, "Yāsīn", "يس");
+  s4 = replaceAll(s4, "yāsīn", "يس");
+  s4 = replaceAll(s4, "aḫū ", "أخو ");
+  s4 = replaceAll(s4, "aḫī", "أخي");
+  s4 = replaceAll(s4, "aḫā", "أخا");
+  s4 = replaceAll(s4, "billāh", "بالله");
+  s4 = replaceAll(s4, "bismillāh", "بسم الله");
+  s4 = replaceAll(s4, "āʾā", "اءا");
+  s4 = replaceAll(s4, "āʾa", "اء");
+  s4 = replaceAll(s4, "ʿAmr", "عمرو");
+  s4 = replaceAll(s4, "Ibn", "ابن");
+  s4 = replaceAll(s4, "ʿĀ", "ʿā");
+  s4 = replaceAll(s4, " Ṭāhā", " طه");
+  s4 = replaceAll(s4, " ṭāhā", " طه");
+  s4 = replaceAll(s4, " Yāsīn", " يس");
+  s4 = replaceAll(s4, " yāsīn", " يس");
+  s4 = replaceAll(s4, "Qurʾān", "قرآن");
+  s4 = replaceAll(s4, " u", " ا");
+  s4 = replaceAll(s4, " i", " ا");
+  s4 = replaceAll(s4, " a", " ا");
+  s4 = replaceAll(s4, "d'h", "ده");
+  s4 = replaceAll(s4, "s'h", "شه");
+  s4 = replaceAll(s4, "z'h", "زه");
+  s4 = replaceAll(s4, "t'h", "ته");
+  s4 = replaceAll(s4, "k'h", "كه");
+  s4 = replaceAll(s4, "hādhā", "هذا");
+  s4 = replaceAll(s4, "Hādhā", "هذا");
+  s4 = replaceAll(s4, "dhālika", "ذلك");
+  s4 = replaceAll(s4, "Dhālika", "ذلك");
+  s4 = replaceAll(s4, "hādhih", "هذه");
+  s4 = replaceAll(s4, "Hādhih", "هذه");
+  s4 = replaceAll(s4, "Ilāhī", "الهي");
+  s4 = replaceAll(s4, "ilāhī", "الهي");
+  s4 = replaceAll(s4, "lillāh", "لله");
+  s4 = replaceAll(s4, "Bismillāh", "بسم الله");
+  s4 = replaceAll(s4, "anā ", "اً ");
+
+  const dict_challenges: Record<string, string> = {
+    "ū al-" : "u al-", "ā al-" : "a al-", "ī al-" : "i al-",
+    "_" : "",
+    "al-" : "āl-", " al-" : " āl-", "-al-" : "-āl-",
+    "-i" : "ā", "-a" : "ā", "-u" : "ā",
+    "-ī" : "āī", "-ū" : "āū", "-Ī" : "āī", "-Ū" : "āū",
+    "dh" : "ḏ", "Dh" : "Ḏ", "th" : "ṯ", "Th" : "Ṯ",
+    "kh" : "ḫ", "Kh" : "Ḫ", "sh" : "š", "Sh" : "Š", "gh" : "ġ", "Gh" : "Ġ",
+    "yy" : "y", "īy" : "ī", "y" : "ī", "ūw" : "ū",
+    "tt " : "ŧ ", "ht, " : "ŧ, ", "ht " : "ŧ ",
+    "bb" : "bᵴ", "tt" : "tᵴ", "ṯṯ" : "ṯᵴ", "jj" : "jᵴ",
+    "ʿĪ" : "ʿī", "ʿŪ" : "ʿū",
+    "ḥḥ" : "ḥᵴ", "ḫḫ" : "ḫᵴ", "dd" : "dᵴ", "ḏḏ" : "ḏᵴ", "rr" : "rᵴ",
+    "zz" : "zᵴ", "ss" : "sᵴ", "šš" : "šᵴ", "ṣṣ" : "ṣᵴ",
+    "ḍḍ" : "ḍᵴ", "ṭṭ" : "ṭᵴ", "ẓẓ" : "ẓᵴ",
+    "ʿʿ" : "ʿᵴ", "ġġ" : "ġᵴ", "ff" : "fᵴ", "qq" : "qᵴ",
+    "kk" : "kᵴ", "ll" : "lᵴ", "mm" : "mᵴ", "nn" : "nᵴ",
+    "hh " : "h ", "hh" : "hᵴ", "ww" : "wᵴ",
+    "Ī" : "āī", "Ū" : "āū",
+    "ʿA" : "ʿ", "A" : "ā", "ʿI" : "ʿ", "ʿU" : "ʿ",
+    " ʿA" : " ʿ", " ʿI" : " ʿ", " ʿU" : " ʿ",
+    "I" : "ā", "U" : "ā",
+    "ʿa" : "ʿ", "ʿi" : "ʿ", "ʿu" : "ʿ",
+    " ʿa" : " ʿ", " ʿi" : " ʿ", " ʿu" : " ʿ",
+    "-" : "", "'" : " ", "āā" : "á",
+    "," : "،", "0" : "٠", "1" : "١", "2" : "٢", "3" : "٣",
+    "4" : "٤", "5" : "٥", "6" : "٦", "7" : "٧", "8" : "٨", "9" : "٩"
+  };
+
+  for (const [key, value] of Object.entries(dict_challenges)) {
+    s4 = replaceAll(s4, key, value);
+  }
+
+  // Remove short vowels
+  s4 = replaceAll(s4, "a", "");
+  s4 = replaceAll(s4, "i", "");
+  s4 = replaceAll(s4, "u", "");
+  s4 = replaceAll(s4, "A", "أ");
+  s4 = replaceAll(s4, "I", "إ");
+  s4 = replaceAll(s4, "U", "أ");
+
+  const dict_final_chars: Record<string, string> = {
+    "Ā" : "ا", "ā" : "ا", "B" : "ب", "b" : "ب", "T" : "ت", "t" : "ت",
+    "Ṯ" : "ث", "ṯ" : "ث", "J" : "ج", "j" : "ج", "Ḥ" : "ح", "ḥ" : "ح",
+    "Ḫ" : "خ", "ḫ" : "خ", "D" : "د", "d" : "د", "Ḏ" : "ذ", "ḏ" : "ذ",
+    "R" : "ر", "r" : "ر", "Z" : "ز", "z" : "ز", "S" : "س", "s" : "س",
+    "Š" : "ش", "š" : "ش", "Ṣ" : "ص", "ṣ" : "ص", "Ḍ" : "ض", "ḍ" : "ض",
+    "Ṭ" : "ط", "ṭ" : "ط", "Ẓ" : "ظ", "ẓ" : "ظ", "ʿ" : "ع",
+    "Ġ" : "غ", "ġ" : "غ", "F" : "ف", "ف" : "ف", "Q" : "ق", "q" : "ق",
+    "K" : "ك", "k" : "ك", "L" : "ل", "l" : "ل", "M" : "م", "m" : "م",
+    "N" : "ن", "n" : "ن", "H" : "ه", "h" : "ه", "W" : "و", "w" : "و",
+    "ᵴ" : "ّ", "Ī" : "ي", "ī" : "ي", "á" : "ى", "ʾ" : "ء",
+    "Ū" : "و", "ū" : "و", "ŧ" : "ة", "â" : "آ", "Y" : "ي",
+    "e" : "", "g" : "ك"
+  };
+
+  for (const [key, value] of Object.entries(dict_final_chars)) {
+    s4 = replaceAll(s4, key, value);
+  }
+
+  // Bringing "al-" to the beginning
+  let Arabisch = s4;
+  if (s4.length >= 3) {
+    const last3 = s4.slice(-3);
+    const last4_1 = s4.slice(-4, -1);
+    
+    if (last3 === " ال") {
+      Arabisch = last3 + s4.slice(0, -3);
+    } else if (s4.length >= 4 && s4.slice(-4) === " ال ") {
+      Arabisch = last4_1 + s4.slice(0, -3);
+    }
+  }
+
+  return {
+    loc: LoC,
+    din: DIN,
+    dmg: DMG,
+    arabic: Arabisch
+  };
+};
+
+--- /tsconfig.json ---
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  }
+}
+
+--- /types.ts ---
+export interface TransliterationResult {
+  loc: string;
+  din: string;
+  dmg: string;
+  arabic: string;
+}
+
+export enum OutputType {
+  LOC = 'LoC',
+  DIN = 'DIN',
+  DMG = 'DMG',
+  ARABIC = 'Arabic'
+}
+
+--- /vite.config.ts ---
+import path from 'path';
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, '.', '');
+    return {
+      server: {
+        port: 3000,
+        host: '0.0.0.0',
+      },
+      plugins: [react()],
+      define: {
+        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+      },
+      resolve: {
+        alias: {
+          '@': path.resolve(__dirname, '.'),
+        }
+      }
+    };
+});
